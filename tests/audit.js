@@ -1,0 +1,65 @@
+// Light-mode contrast audit across screens — run: node tests/audit.js [dark]
+const { chromium } = require('playwright-core'); const path = require('path');
+const theme = process.argv[2] || 'light';
+(async () => { const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 1600, height: 900 } })).newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.dismiss());
+  await p.goto('file://' + path.resolve('api-flow-builder.html')); await p.evaluate(async t => { sessionStorage.clear(); localStorage.setItem('afb-theme', t);  await new Promise(r => { const q = indexedDB.deleteDatabase('api-flow-builder'); q.onsuccess = q.onerror = q.onblocked = r; }); }, theme); await p.reload();
+  const found = new Map();
+  const scan = async label => { const r = await p.evaluate(() => {
+      const rgba = s => { const m = s.match(/[\d.]+/g); return m ? m.map(Number).concat(m.length === 3 ? [1] : []) : [0, 0, 0, 0]; };
+      const lum = ([r, g, b]) => { const f = c => (c /= 255) <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
+      const mix = (fg, bg) => [0, 1, 2].map(i => fg[i] * fg[3] + bg[i] * (1 - fg[3]));
+      const bgOf = el => { let stack = []; for (let e = el; e; e = e.parentElement) { const c = rgba(getComputedStyle(e).backgroundColor); if (c[3] > 0) { stack.push(c); if (c[3] >= .99) break; } } let base = [255, 255, 255]; for (const c of stack.reverse()) base = mix(c, base); return base; };
+      const out = [];
+      for (const el of document.querySelectorAll('body *')) {
+        if (!el.offsetParent && getComputedStyle(el).position !== 'fixed') continue;
+        const own = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()); if (!own && !['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(el.tagName)) continue;
+        const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || +cs.opacity === 0 || cs.color === 'rgba(0, 0, 0, 0)') continue;
+        const r = el.getBoundingClientRect(); if (!r.width || !r.height || r.bottom < 0 || r.top > innerHeight) continue;
+        let op = 1; for (let e = el; e; e = e.parentElement) op *= +getComputedStyle(e).opacity;
+        const bg = bgOf(el), fg = mix(rgba(cs.color), bg), l1 = lum(fg), l2 = lum(bg), cr = (Math.max(l1, l2) + .05) / (Math.min(l1, l2) + .05);
+        if (cr < (+localStorage.getItem('auditMin') || 3) && op > .6 && !el.disabled) out.push({ sel: el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).join('.') : ''), par: (el.parentElement?.className || '') + '', text: (el.textContent || el.value || '').trim().slice(0, 30), cr: +cr.toFixed(2), fg: cs.color, bg: 'rgb(' + bg.map(Math.round).join(',') + ')' });
+      }
+      return out; });
+    r.forEach(x => { const k = x.sel + ' | ' + x.fg + ' on ' + x.bg; if (!found.has(k)) found.set(k, { ...x, where: label }); });
+  };
+  await scan('gate picker');
+  await p.click('#gate [data-ws-new]').catch(() => {}); await p.waitForTimeout(200); await scan('gate new'); await p.reload();
+  await p.click('#gate [data-ws-demo]'); await p.waitForFunction(() => S);
+  await p.click('#side li[data-id="u4"]'); await scan('API u4');
+  await p.click('#p1 [data-act="run"]'); await p.waitForFunction(() => runDlg.open); await scan('run dialog API'); await p.check('#runDlg [value="product"]'); await p.click('#runDlg [value="run"]'); await p.waitForFunction(() => R.u4 && !running, null, { timeout: 60000 });
+  await p.evaluate(() => { apiById('u4').checks = [{ path: 'title', op: 'eq', value: 'Hello' }]; });
+  await p.click('#p1 [data-act="run"]'); await p.waitForFunction(() => runDlg.open); await p.evaluate(() => { window.__r0 = R.u4; }); await p.click('#runDlg [value="run"]'); await p.waitForFunction(() => R.u4 !== window.__r0 && !running, null, { timeout: 60000 });
+  await scan('API runs'); await p.click('#p2l .tri >> nth=2'); await scan('run card'); await p.click('#runPop [data-act="runPopX"]');
+  for (const v of ['json', 'table', 'raw']) { await p.click(`#p2r [data-v="${v}"]`); await scan('response ' + v); } await p.click('#p2r [data-v="tree"]');
+  await p.click('#p2l [data-act="frBig"]'); await scan('API table big'); await p.keyboard.press('Escape');
+  await p.click('#p2r [data-v="headers"]'); await scan('response headers'); await p.click('#p2r [data-v="tree"]');
+  await p.click('#p2r [data-act="saveMenu"]'); await scan('save menu'); await p.keyboard.press('Escape'); await p.evaluate(() => { const o = apiById('u4'), x = curX(o); o.examples = [{ id: 'e1', name: '201 OK', t: Date.now(), env: 'demo', status: 201, method: 'POST', url: x.url, headers: {}, body: x.text }]; EXV.u4 = 'e1'; renderP2(); }); await scan('example view'); await p.evaluate(() => { delete EXV.u4; apiById('u4').examples = []; renderP2(); });
+  await p.selectOption('#p2l [data-hist="cmp"]', '1'); await scan('history compare'); await p.selectOption('#p2l [data-hist="view"]', '1'); await scan('history view'); await p.selectOption('#p2l [data-hist="view"]', '');
+  await p.evaluate(() => { const r = R.u4; r.i = r.list.findIndex(x => !x.ok); showRunPop(); }); await scan('run card ❌'); await p.click('#runPop [data-act="bugDraft"]'); await p.waitForTimeout(200); await scan('bug draft'); await p.keyboard.press('Escape');
+  await p.evaluate(() => { Object.assign(apiById('u4'), { bodyType: 'multipart', mfiles: [{ id: 'm1', key: 'file', name: 'tests/out/a.png', type: 'image/png', size: 3, b64: 'AAAA' }, { id: 'm2', key: '' }] }); renderP1(); }); await scan('multipart body');
+  await p.evaluate(() => { const a = apiById('u4'); a.bodyType = 'json'; delete a.mfiles; a.checks.push({ path: '$', op: 'schema', value: '{"type":"object"}' }, { path: 'header:content-type', op: 'contains', value: 'json' }); renderP1(); }); await scan('schema + header checks');
+  await p.fill('#libQ', 'post'); await scan('library search'); await p.fill('#libQ', 'zzzz'); await scan('library search none'); await p.fill('#libQ', '');
+  await p.check('#p3 [data-envprod]'); await scan('production env'); await p.click('#p1 [data-act="run"]'); await p.waitForFunction(() => runDlg.open); await p.click('#runDlg [value="run"]'); await scan('run dialog production'); await p.click('#runDlg [value="cancel"]'); await p.uncheck('#p3 [data-envprod]');
+  await p.click('#side li[data-id="u2"]'); await scan('API u2'); await p.click('#side li[data-id="u3"]'); await scan('API u3');
+  await p.click('#side li[data-drag="col"]'); await scan('collection'); await p.click('#side li[data-drag="folder"]'); await scan('folder');
+  await p.click('#side li[data-id="u1"]', { button: 'right' }); await scan('context menu'); await p.keyboard.press('Escape');
+  for (const a of ['help', 'security', 'locksDlg']) { await p.click(`header [data-act="${a}"]`); await p.waitForTimeout(250); await scan('dialog ' + a); await p.keyboard.press('Escape'); await p.waitForTimeout(100); }
+  await p.click('#side [data-act="menuExp"]'); await scan('export menu'); await p.keyboard.press('Escape');
+  await p.evaluate(() => { const t = document.querySelector('[data-tip]'); t?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); }); await p.waitForTimeout(200); await scan('tooltip');
+  await p.evaluate(() => { toast('Hello toast'); saveBar.hidden = false; bakBar.hidden = false; }); await scan('toast + bars'); await p.evaluate(() => { saveBar.hidden = true; bakBar.hidden = true; });
+  await p.click('#side li[data-id="f1"]'); await p.click('#fvBar [data-fv="fit"]'); await scan('flow canvas');
+  await p.evaluate(() => { S.vars = S.vars.filter(v => !(v.owner === 'f1' && ['title', 'category'].includes(v.name))); });
+  await p.click('#fvBar [data-act="run"]'); await p.waitForFunction(() => runDlg.open); await scan('run dialog flow'); await p.check('#runDlg [value="each"]'); await p.click('#runDlg [value="run"]'); await p.waitForFunction(() => R.f1 && !running && R.f1.list.length, null, { timeout: 120000 });
+  await scan('flow runs'); await p.click('#fvRuns [data-act="frBig"]'); await scan('flow runs big'); await p.click('#fvRuns [data-act="frBig"]');
+  const ns = await p.evaluate(() => cur().steps.map(s => s.nodeId));
+  await p.click(`.fvnode[data-n="${ns[2]}"] [data-vars]`); await scan('{x} card'); await p.keyboard.press('Escape');
+  await p.click(`.fvnode[data-n="${ns[2]}"] .nm`); await scan('step tab'); for (const t of ['res', 'env', 'vars']) { await p.click(`[data-fv-tab="${t}"]`); await scan('tab ' + t); } await p.click('[data-fv-tab="step"]');
+  await p.click(`.fvnode[data-n="${ns[1]}"] .nm`, { button: 'right' }); await scan('canvas menu'); await p.keyboard.press('Escape');
+  await p.evaluate(ids => { const c = cur().canvas; c.start = ids[1]; c.end = ids[3]; c.groups.push({ id: 'g1', name: 'Grp', x: -40, y: 200, w: 300, h: 150 }); renderFlowView(); }, ns); await scan('range + group');
+  await p.click('#fvBar [data-fv="addVar"]'); await scan('set variables');
+  await p.click('#side li[data-id="f1"]', { button: 'right' }); await p.keyboard.press('Escape');
+  await p.click('#sideB [data-act="addSuite"]'); await p.selectOption('#svBar [data-su-add]', 'api:u4'); await scan('suite page'); await p.click('#svBar [data-sv="run"]'); await p.waitForFunction(() => !running && SR[sel.id] && !SR[sel.id].run, null, { timeout: 120000 }); await scan('suite results');
+  await p.click('header [data-act="lockNow"]').catch(() => {}); await p.waitForTimeout(500); await scan('gate after logout');
+  const list = [...found.values()].sort((a, b) => a.cr - b.cr);
+  console.log(`${theme}: ${list.length} low-contrast element kinds (< 3:1)`); list.forEach(x => console.log(`${x.cr}\t${x.where}\t${x.sel.slice(0, 70)}\t“${x.text}”\t${x.fg} on ${x.bg}\t(parent .${x.par.slice(0, 30)})`));
+  console.log('errors', errs); await b.close(); })();

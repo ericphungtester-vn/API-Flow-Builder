@@ -1,0 +1,489 @@
+{
+ "envId": "demo",
+ "envs": [
+  {
+   "id": "demo",
+   "name": "Public demo (jsonplaceholder)"
+  },
+  {
+   "id": "demo2",
+   "name": "Public demo #2 (userId = 2)"
+  }
+ ],
+ "collections": [
+  {
+   "id": "cdemo",
+   "name": "JSONPlaceholder demo",
+   "folders": [
+    {
+     "id": "fu",
+     "name": "Users"
+    },
+    {
+     "id": "fp",
+     "name": "Posts"
+    }
+   ]
+  }
+ ],
+ "vars": [
+  {
+   "id": "demo-base",
+   "name": "baseUrl",
+   "scope": "env",
+   "owner": "demo",
+   "src": "one",
+   "v": "https://jsonplaceholder.typicode.com"
+  },
+  {
+   "id": "demo-uid",
+   "name": "userId",
+   "scope": "env",
+   "owner": "demo",
+   "src": "one",
+   "v": "1"
+  },
+  {
+   "id": "demo-ids",
+   "name": "userIds",
+   "scope": "env",
+   "owner": "demo",
+   "src": "resp",
+   "v": "1",
+   "list": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10"
+   ],
+   "from": "u1"
+  },
+  {
+   "id": "demo-names",
+   "name": "userNames",
+   "scope": "env",
+   "owner": "demo",
+   "src": "resp",
+   "v": "Leanne Graham",
+   "list": [
+    "Leanne Graham",
+    "Ervin Howell",
+    "Clementine Bauch",
+    "Patricia Lebsack",
+    "Chelsey Dietrich",
+    "Mrs. Dennis Schulist",
+    "Kurtis Weissnat",
+    "Nicholas Runolfsdottir V",
+    "Glenna Reichert",
+    "Clementina DuBuque"
+   ],
+   "from": "u1"
+  },
+  {
+   "id": "demo2-base",
+   "name": "baseUrl",
+   "scope": "env",
+   "owner": "demo2",
+   "src": "one",
+   "v": "https://jsonplaceholder.typicode.com"
+  },
+  {
+   "id": "demo2-uid",
+   "name": "userId",
+   "scope": "env",
+   "owner": "demo2",
+   "src": "one",
+   "v": "2"
+  },
+  {
+   "id": "demo2-ids",
+   "name": "userIds",
+   "scope": "env",
+   "owner": "demo2",
+   "src": "resp",
+   "v": "1",
+   "list": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10"
+   ],
+   "from": "u1"
+  },
+  {
+   "id": "demo2-names",
+   "name": "userNames",
+   "scope": "env",
+   "owner": "demo2",
+   "src": "resp",
+   "v": "Leanne Graham",
+   "list": [
+    "Leanne Graham",
+    "Ervin Howell",
+    "Clementine Bauch",
+    "Patricia Lebsack",
+    "Chelsey Dietrich",
+    "Mrs. Dennis Schulist",
+    "Kurtis Weissnat",
+    "Nicholas Runolfsdottir V",
+    "Glenna Reichert",
+    "Clementina DuBuque"
+   ],
+   "from": "u1"
+  },
+  {
+   "id": "g-cur",
+   "name": "currency",
+   "scope": "global",
+   "owner": null,
+   "src": "one",
+   "v": "SGD"
+  },
+  {
+   "id": "c-token",
+   "name": "apiToken",
+   "scope": "collection",
+   "owner": "cdemo",
+   "src": "one",
+   "v": "demo-token-not-a-secret"
+  },
+  {
+   "id": "u2-uid",
+   "name": "userId",
+   "scope": "local",
+   "owner": "u2",
+   "src": "api",
+   "apiId": "u1",
+   "key": "id",
+   "pick": "all",
+   "keys": [
+    {
+     "k": "id",
+     "n": 10
+    },
+    {
+     "k": "name",
+     "n": 10
+    },
+    {
+     "k": "username",
+     "n": 10
+    },
+    {
+     "k": "email",
+     "n": 10
+    },
+    {
+     "k": "address.city",
+     "n": 10
+    }
+   ],
+   "cache": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10"
+   ]
+  },
+  {
+   "id": "u3-uid",
+   "name": "userId",
+   "scope": "local",
+   "owner": "u3",
+   "src": "var",
+   "ref": "userIds",
+   "pick": "3"
+  },
+  {
+   "id": "u4-title",
+   "name": "title",
+   "scope": "local",
+   "owner": "u4",
+   "src": "list",
+   "values": [
+    "Hello",
+    "Xin chao",
+    ""
+   ],
+   "expects": [
+    "",
+    "",
+    "201"
+   ]
+  },
+  {
+   "id": "u4-cat",
+   "name": "category",
+   "scope": "local",
+   "owner": "u4",
+   "src": "file",
+   "pasting": true,
+   "pasteText": "category\tstatus\nnews\t201\ntech\t201",
+   "file": {
+    "name": "(pasted)",
+    "rows": [
+     [
+      "category",
+      "status"
+     ],
+     [
+      "news",
+      "201"
+     ],
+     [
+      "tech",
+      "201"
+     ]
+    ],
+    "col": 0,
+    "header": true,
+    "expCol": "1"
+   }
+  },
+  {
+   "id": "u4-uid",
+   "name": "userId",
+   "scope": "local",
+   "owner": "u4",
+   "src": "var",
+   "ref": "userIds",
+   "pick": "random"
+  },
+  {
+   "id": "f1-title",
+   "name": "title",
+   "scope": "local",
+   "owner": "f1",
+   "src": "list",
+   "values": [
+    "Flow demo"
+   ]
+  },
+  {
+   "id": "f1-cat",
+   "name": "category",
+   "scope": "local",
+   "owner": "f1",
+   "src": "one",
+   "v": "flow"
+  },
+  {
+   "id": "g-req",
+   "name": "requestId",
+   "scope": "global",
+   "owner": null,
+   "src": "rand",
+   "gen": "uuid"
+  },
+  {
+   "id": "u4-author",
+   "name": "customerName",
+   "scope": "local",
+   "owner": "u4",
+   "src": "rand",
+   "gen": "fullName"
+  },
+  {
+   "id": "u4-author",
+   "name": "author",
+   "scope": "local",
+   "owner": "u4",
+   "src": "var",
+   "ref": "userNames",
+   "pick": "random"
+  }
+ ],
+ "apis": [
+  {
+   "id": "u1",
+   "colId": "cdemo",
+   "folderId": "fu",
+   "name": "getUsers",
+   "method": "GET",
+   "url": "{{baseUrl}}/users",
+   "headers": "Authorization: Bearer {{apiToken}}",
+   "body": "",
+   "expect": "200",
+   "data": {
+    "mode": "product"
+   },
+   "notes": "<p><b>Case: values saved from the response</b> (auto-update rules, edited in <b>4 · Variable List</b>). Run it, then look at pane 4:</p><table><tr><th>Rule</th><th>Saves</th><th>Kind</th></tr><tr><td>userIds = id[]</td><td>every id (10)</td><td>list</td></tr><tr><td>userNames = name[]</td><td>every name (10)</td><td>list</td></tr><tr><td>firstEmail = 0.email</td><td>email of the 1st user</td><td>single</td></tr></table><p><code>{{baseUrl}}</code> = Environment · <code>{{apiToken}}</code> = <b>Collection</b> variable (masked). Response: try the <b>Table</b> view and <b>+list</b> on a column.</p>",
+   "rules": [
+    {
+     "name": "userIds",
+     "path": "id[]",
+     "auto": true
+    },
+    {
+     "name": "userNames",
+     "path": "name[]",
+     "auto": true
+    },
+    {
+     "name": "firstEmail",
+     "path": "0.email",
+     "auto": true
+    }
+   ]
+  },
+  {
+   "id": "u2",
+   "colId": "cdemo",
+   "folderId": "fu",
+   "name": "getUserById",
+   "method": "GET",
+   "url": "{{baseUrl}}/users/{{userId}}",
+   "headers": "",
+   "body": "",
+   "expect": "200",
+   "data": {
+    "mode": "product"
+   },
+   "notes": "<p><b>Case: Local variable · From API</b> — <code>{{userId}}</code> (Local) takes every <code>id</code> of getUsers (take = all) → <b>10 runs</b>.</p><p>The Environment <code>userId</code> (1) is dimmed: <b>Local wins</b>. Change take to <code>#3</code> or <code>random</code> to try.</p>",
+   "rules": [
+    {
+     "name": "userName",
+     "path": "name",
+     "auto": true
+    },
+    {
+     "name": "city",
+     "path": "address.city",
+     "auto": true
+    }
+   ]
+  },
+  {
+   "id": "u6",
+   "colId": "cdemo",
+   "folderId": "fu",
+   "name": "getUserNotFound",
+   "method": "GET",
+   "url": "{{baseUrl}}/users/9999",
+   "headers": "",
+   "body": "",
+   "expect": "404",
+   "data": {
+    "mode": "first",
+    "repeat": 20,
+    "delay": 0,
+    "conc": 4
+   },
+   "notes": "<p><b>Case: negative test + quick load test</b> — expected status <b>404</b>.</p><p>Default run = <b>Run with first values × 20</b>, concurrency 4 → see avg / p95 / max / req/s in Response.</p>",
+   "rules": []
+  },
+  {
+   "id": "u3",
+   "colId": "cdemo",
+   "folderId": "fp",
+   "name": "getPostsByUser",
+   "method": "GET",
+   "url": "{{baseUrl}}/posts?userId={{userId}}",
+   "headers": "",
+   "body": "",
+   "expect": "200",
+   "data": {
+    "mode": "product"
+   },
+   "notes": "<p><b>Case: Local variable · From Variable</b> — <code>{{userId}}</code> reads the saved list <code>userIds</code> (Variable List), take = <code>#3</code> → posts of user 3.</p><p>Delete this Local row → <code>{{userId}}</code> falls back to the Environment value (1, or 2 in <b>Public demo #2</b>).</p>",
+   "rules": [
+    {
+     "name": "postIds",
+     "path": "id[]",
+     "auto": true
+    }
+   ]
+  },
+  {
+   "id": "u4",
+   "colId": "cdemo",
+   "folderId": "fp",
+   "name": "createPost",
+   "method": "POST",
+   "url": "{{baseUrl}}/posts",
+   "headers": "Content-Type: application/json\nX-Request-Id: {{requestId}}",
+   "body": "{\n  \"title\": \"{{title}}\",\n  \"category\": \"{{category}}\",\n  \"author\": \"{{author}}\",\n  \"customer\": \"{{customerName}}\",\n  \"phone\": \"{{$randomPhone}}\",\n  \"currency\": \"{{currency}}\",\n  \"body\": \"QC demo {{$timestamp}}\",\n  \"userId\": {{userId}}\n}",
+   "expect": "201",
+   "data": {
+    "mode": "zip"
+   },
+   "notes": "<p><b>Case: every source and scope in one request</b> (fake POST — nothing is saved):</p><table><tr><th>Variable</th><th>Scope · source</th><th>Shows</th></tr><tr><td>{{title}}</td><td>Local · List (3)</td><td>empty value <code>\"\"</code> + expected status per value</td></tr><tr><td>{{category}}</td><td>Local · File (📋 pasted, 2 rows)</td><td>column titled like the variable + expected-status column</td></tr><tr><td>{{userId}}</td><td>Local · From Variable userIds · random</td><td>new random id every run (🎲 in Response)</td></tr><tr><td>{{author}}</td><td>Local · From Variable userNames · random</td><td>picks a random saved name every run</td></tr><tr><td>{{customerName}}</td><td>Local · Random (full name)</td><td>new generated value every run</td></tr><tr><td>{{requestId}}</td><td>Global · Random (UUID) — header X-Request-Id</td><td>new UUID every run</td></tr><tr><td>{{$randomPhone}}</td><td>inline random</td><td>no variable needed</td></tr><tr><td>{{currency}}</td><td>Global · One</td><td>lowest scope</td></tr><tr><td>{{$timestamp}}</td><td>built-in</td><td>new value every request</td></tr></table><p>Mode = <b>Pair by position (1:1)</b> → 3 runs. Switch to <b>All combinations (N:N)</b> → 3 × 2 = 6 runs.</p>",
+   "rules": [
+    {
+     "name": "newPostId",
+     "path": "id",
+     "auto": true
+    }
+   ]
+  },
+  {
+   "id": "u5",
+   "colId": "cdemo",
+   "folderId": "fp",
+   "name": "deletePost",
+   "method": "DELETE",
+   "url": "{{baseUrl}}/posts/{{newPostId}}",
+   "headers": "",
+   "body": "",
+   "expect": "200",
+   "data": {
+    "mode": "product"
+   },
+   "notes": "<p><b>Case: chain</b> — uses <code>{{newPostId}}</code> saved by createPost (Variable List).</p>",
+   "rules": []
+  }
+ ],
+ "flows": [
+  {
+   "id": "f1",
+   "name": "Demo — users → posts (loop) → create → delete",
+   "data": {
+    "mode": "product"
+   },
+   "steps": [
+    {
+     "apiId": "u1",
+     "expect": "200"
+    },
+    {
+     "apiId": "u3",
+     "expect": "200",
+     "loop": true,
+     "each": "userIds",
+     "as": "userId"
+    },
+    {
+     "apiId": "u4",
+     "expect": "201"
+    },
+    {
+     "apiId": "u5",
+     "expect": "200"
+    },
+    {
+     "apiId": "u6",
+     "expect": "404"
+    }
+   ],
+   "notes": "<p><b>Case: flow</b> — flow <b>Local</b> variables (<code>title</code>, <code>category</code>) win over the step APIs' own; step 1 saves lists; step 2 <b>↻ repeats for each</b> <code>userIds</code>; step 3 creates a post, step 4 deletes it with the saved id, step 5 expects 404.</p><table><tr><th>Resource</th><th>Count</th><th>Path</th></tr><tr><td>users</td><td>10</td><td>/users</td></tr><tr><td>posts</td><td>100</td><td>/posts</td></tr><tr><td>comments</td><td>500</td><td>/comments</td></tr></table>"
+  }
+ ]
+}

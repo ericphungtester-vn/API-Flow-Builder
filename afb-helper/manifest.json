@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "API Flow Builder Helper",
+  "version": "1.1.0",
+  "description": "Lets the API Flow Builder tool call APIs that the browser would block (CORS). Works only on the tool page; never sends cookies.",
+  "permissions": ["declarativeNetRequest"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "bg.js" },
+  "content_scripts": [{
+    "matches": ["file:///*", "http://localhost/*", "http://127.0.0.1/*"],
+    "js": ["cs.js"],
+    "run_at": "document_start"
+  }]
+}

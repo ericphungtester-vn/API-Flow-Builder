@@ -1,0 +1,13 @@
+{
+  "name": "api-flow-builder",
+  "version": "16.3.0",
+  "private": true,
+  "description": "Single-file HTML tool to build, run and report API requests, flows and suites.",
+  "scripts": {
+    "test": "bash tests/run-all.sh",
+    "test:audit": "node tests/audit.js light && node tests/audit.js dark"
+  },
+  "devDependencies": {
+    "playwright-core": "1.63.0"
+  }
+}

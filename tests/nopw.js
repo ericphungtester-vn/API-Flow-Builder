@@ -1,0 +1,20 @@
+// Remove password from a workspace — run: node tests/nopw.js
+const { chromium } = require('playwright-core'); const path = require('path');
+let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
+(async () => { const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1600, height: 900 } }); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept());
+  await p.goto('file://' + path.resolve('api-flow-builder.html'));
+  await p.evaluate(async () => { localStorage.clear(); sessionStorage.clear(); await new Promise(r => { const q = indexedDB.deleteDatabase('api-flow-builder'); q.onsuccess = q.onerror = q.onblocked = r; }); });
+  await p.reload(); await p.click('#gate [data-ws-new]'); await p.fill('[name=n]', 'P'); await p.fill('[name=p1]', 'Passw0rd!'); await p.fill('[name=p2]', 'Passw0rd!'); await p.fill('[name=em]', 'p@x.com'); await p.click('#gate form .pri');
+  await p.waitForSelector('#gate .rk', { timeout: 30000 }); await p.check('[name=ok]'); await p.click('#gate form .pri'); await p.waitForFunction(() => S);
+  await p.evaluate(() => { S.apis.push({ id: 'k1', colId: S.collections[0].id, name: 'keepMe', method: 'GET', url: 'https://x', headers: '', body: '', rules: [], data: { mode: 'product' } }); save(); });
+  await p.click('header [data-act="security"]'); await p.waitForSelector('#askDlg [data-sec="nopw"]'); await p.click('#askDlg [data-sec="nopw"]');
+  await p.fill('#askDlg [name=p1]', 'wrong'); await p.click('#askDlg button[value="ok"]'); await p.waitForTimeout(1500); ok(await p.evaluate(() => !META.open), 'wrong current password → nothing removed');
+  await p.click('header [data-act="security"]'); await p.waitForSelector('#askDlg [data-sec="nopw"]'); await p.click('#askDlg [data-sec="nopw"]');
+  await p.fill('#askDlg [name=p1]', 'Passw0rd!'); await p.click('#askDlg button[value="ok"]'); await p.waitForFunction(() => META.open === true, null, { timeout: 30000 });
+  ok(await p.evaluate(() => !wsCur().protected && !META.pw), 'password removed');
+  await p.reload(); await p.waitForFunction(() => S, null, { timeout: 30000 }); ok(await p.evaluate(() => S.apis.some(a => a.name === 'keepMe')), 'reload opens without login, data intact');
+  await p.click('header [data-act="lockNow"]').catch(() => {}); await p.waitForSelector('#gate .wslist'); ok(await p.$eval('#gate .wsico', e => !e.classList.contains('on')), 'list shows it as unprotected');
+  await p.click('#gate .wsbtn'); await p.waitForFunction(() => S); await p.click('header [data-act="security"]'); await p.waitForSelector('#askDlg [data-sec="setpw"]');
+  await p.click('#askDlg [data-sec="setpw"]'); await p.fill('#askDlg [name=p1]', 'Again#123'); await p.fill('#askDlg [name=p2]', 'Again#123'); await p.fill('#askDlg [name=em]', 'p@x.com'); await p.click('#askDlg button[value="ok"]');
+  await p.waitForSelector('#askDlg .rk', { timeout: 30000 }); ok(await p.evaluate(() => wsCur().protected && !META.open), 'password can be set again');
+  ok(!errs.length, 'no errors ' + errs.join('|')); await b.close(); console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0); })();
