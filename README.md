@@ -4,7 +4,7 @@ A single HTML file for building, running and reporting API tests in the browser,
 
 ![API Flow Builder](docs/screenshot.png)
 
-**Current version: v16.3.** The full user guide is the **?** button in the tool's header.
+**Current version: v16.4** (helper 1.2.0). The full user guide is the **?** button in the tool's header.
 
 ## What it does
 
@@ -35,13 +35,15 @@ A single HTML file for building, running and reporting API tests in the browser,
 
 ## 🧩 Helper extension (only for APIs that block browsers)
 
-A web page may call another server only if that server allows it through CORS headers. Postman and cURL are apps, so this rule does not apply to them. When a server does not allow it, the tool resends the request through the helper. The helper never sends cookies, and only the tool page can use it.
+A web page may call another server only if that server allows it through CORS headers. Postman and cURL are apps, so this rule does not apply to them. When a server does not allow it, the tool resends the request through the helper. The helper never sends cookies, and it answers only the tool page itself: a file whose name starts with `api-flow-builder` and ends with `.html` (e.g. `api-flow-builder (1).html`), opened from your computer or localhost. Rename the tool to something else and the helper stays off.
 
 1. Unzip `afb-helper.zip`, or use the `afb-helper/` folder directly.
 2. Open `chrome://extensions` (in Edge: `edge://extensions`) and turn on **Developer mode**.
 3. Click **Load unpacked** and choose the `afb-helper` folder.
 4. Open **Details** and turn on **Allow access to file URLs**.
 5. Reload the tool. The header shows **🧩 Helper** in green.
+
+Updating from an older helper (1.0 / 1.1 — please do, 1.2.0 closes a hole where another local page could pose as the tool): unzip the new copy over the old folder, then press ⟳ **Reload** on the extension.
 
 ## Tests
 

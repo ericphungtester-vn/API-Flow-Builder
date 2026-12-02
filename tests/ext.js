@@ -4,7 +4,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
 const seen = []; const api = http.createServer((q, r) => { let b = ''; q.on('data', d => b += d); q.on('end', () => { seen.push({ url: q.url, method: q.method, origin: q.headers.origin, cookie: q.headers.cookie, auth: q.headers.authorization, ctype: q.headers['content-type'], body: b });
   if (q.url.startsWith('/token')) { r.writeHead(200, { 'Content-Type': 'application/json' }); return r.end(JSON.stringify({ access_token: 'tok-123', expires_in: 3600 })); }
   r.writeHead(200, { 'Content-Type': 'application/json' }); r.end(JSON.stringify({ hello: 'no-cors', auth: q.headers.authorization || null })); }); }).listen(0);   // NO CORS headers at all
-const web = http.createServer((q, r) => { const f = q.url.startsWith('/plain') ? null : path.resolve('api-flow-builder.html'); r.writeHead(200, { 'Content-Type': 'text/html' }); r.end(f ? fs.readFileSync(f) : '<html><body>not the tool</body></html>'); }).listen(0);
+const web = http.createServer((q, r) => { const f = q.url.startsWith('/plain') || q.url.startsWith('/evil') ? null : path.resolve('api-flow-builder.html'); r.writeHead(200, { 'Content-Type': 'text/html' }); r.end(f ? fs.readFileSync(f) : q.url.startsWith('/evil') ? '<html><head><meta name="afb-tool" content="1"></head><body>fake tool</body></html>' : '<html><body>not the tool</body></html>'); }).listen(0);
 (async () => { setTimeout(() => { console.log('TIMEOUT'); process.exit(2); }, 240000);
   const A = api.address().port, W = web.address().port, ext = path.resolve('afb-helper');
   const setup = async p => { await p.goto(`http://localhost:${W}/api-flow-builder.html`); await p.evaluate(async () => { sessionStorage.clear(); await new Promise(r => { const q = indexedDB.deleteDatabase('api-flow-builder'); q.onsuccess = q.onerror = q.onblocked = r; }); }); await p.reload(); await p.click('#gate [data-ws-demo]'); await p.waitForFunction(() => S); };
@@ -19,7 +19,7 @@ const web = http.createServer((q, r) => { const f = q.url.startsWith('/plain') ?
   // 2. with the helper
   ctx = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'afb-')), { channel: 'chromium', headless: true, args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`] }); p = ctx.pages()[0] || await ctx.newPage();
   await setup(p); await p.waitForFunction(() => EXT.ok, null, { timeout: 10000 }).catch(() => {});
-  ok(await p.evaluate(() => EXT.ok && EXT.version === '1.1.0' && document.getElementById('extBadge').textContent.includes('Helper')), 'helper installed → green “🧩 Helper” (v1.1.0)');
+  ok(await p.evaluate(() => EXT.ok && EXT.version === '1.2.0' && document.getElementById('extBadge').textContent.includes('Helper')), 'helper installed → green “🧩 Helper” (v1.2.0)');
   await addApi(p, A); await ctx.addCookies([{ name: 'sid', value: 'secret', domain: '127.0.0.1', path: '/' }]); seen.length = 0;
   x = await send(p); ok(x.ok && x.status === 200 && JSON.parse(x.text).hello === 'no-cors' && x.notes.some(n => n.includes('helper')), 'same request now ✅ 200, note “sent through the helper”');
   const hit = seen.filter(s => s.url === '/data').at(-1); ok(hit && hit.auth === 'Bearer abc' && !hit.cookie, 'server got the Authorization header and NO cookie');
@@ -37,6 +37,8 @@ const web = http.createServer((q, r) => { const f = q.url.startsWith('/plain') ?
   // only the tool page can use it
   const p2 = await ctx.newPage(); await p2.goto(`http://localhost:${W}/plain`); const r2 = await p2.evaluate(port => new Promise(res => { addEventListener('message', e => e.data?.afb === 'res' && res('answered')); postMessage({ afb: 'req', id: 'z', url: `http://127.0.0.1:${port}/data`, method: 'GET' }, '*'); setTimeout(() => res('ignored'), 1500); }), A);
   ok(r2 === 'ignored', 'another page cannot use the helper');
+  const p3 = await ctx.newPage(); await p3.goto(`http://localhost:${W}/evil.html`); const r3 = await p3.evaluate(port => new Promise(res => { addEventListener('message', e => e.data?.afb === 'res' && res('answered')); postMessage({ afb: 'ping' }, '*'); postMessage({ afb: 'req', id: 'z', url: `http://127.0.0.1:${port}/data`, method: 'GET' }, '*'); setTimeout(() => res('ignored'), 1500); }), A);
+  ok(r3 === 'ignored', 'a page that fakes <meta name="afb-tool"> (not named api-flow-builder….html) cannot use the helper');
   await ctx.close(); api.close(); web.close(); console.log(fails ? `\n${fails} FAILED` : '\nALL PASS'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.log('ERR', e.message); process.exit(1); });
 function short(s) { return String(s).slice(0, 90); }

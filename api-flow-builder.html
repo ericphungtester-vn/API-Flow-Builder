@@ -421,6 +421,7 @@
       <li><b>Why</b>: this tool is a web page. A browser lets a web page call an API on another server only if that server allows it (CORS headers). Postman / cURL are apps, so they are not blocked. When a server does not allow it, the request fails with <i>Network/CORS error</i>.</li>
       <li><b>The helper</b> is a small Chrome / Edge extension (folder <code>afb-helper</code>, from the tracking issue). When the browser blocks a request, the tool sends it again through the helper — the result shows “🧩 … sent through the helper”. Token requests (Auth ▸ client credentials) always go through it when it is installed, because some token servers (e.g. Azure AD) refuse web pages. It only works on this tool's page and <b>never sends cookies</b>.</li>
       <li><b>Install once</b>: unzip <code>afb-helper.zip</code> → Chrome <code>chrome://extensions</code> (Edge <code>edge://extensions</code>) → turn on <b>Developer mode</b> → <b>Load unpacked</b> → pick the <code>afb-helper</code> folder → open its <b>Details</b> → turn on <b>Allow access to file URLs</b> → reload this tool. The header shows <b>🧩 Helper</b> in green when it is connected (grey 🧩 = not found).</li>
+      <li><b>Only for the tool</b>: the helper works only on a page whose file name starts with <code>api-flow-builder</code> and ends with <code>.html</code> (e.g. <code>api-flow-builder.html</code>, <code>api-flow-builder (1).html</code>, <code>api-flow-builder-v16.html</code>), opened from your computer or from localhost. Rename the file to something else and the helper stays off. Any other page — even one that pretends to be the tool — gets no answer. Helper 1.2.0 or newer; an older copy: unzip over it and press ⟳ Reload in <code>chrome://extensions</code>.</li>
       <li>If your company blocks extensions: ask the API team to allow CORS on the <b>test</b> server, or use Copy cURL in a terminal.</li>
     </ul>
 
@@ -470,7 +471,7 @@
       <tr><td>Lists &amp; rows</td><td>One line per variable / run. Long values show the first 25 characters + “…” — click to see all. Values sit in boxed fields. Run row: ✅/❌ · method · name (20 chars…) · status · time · Exp · ▸.</td></tr>
       <tr><td>“All” filters</td><td>Panes 3 and 4 show by default only what the open API / folder / collection / flow uses or saves; <b>All</b> shows everything.</td></tr>
       <tr><td>Editors</td><td>URL grows when clicked; Params / Headers / Body are resizable and coloured (keys · strings · numbers · <code>{{variables}}</code>).</td></tr>
-      <tr><td>Security</td><td>Login on every open; data encrypted at rest; secrets leave the tool only as <code>{{names}}</code> (🔒 variables and typed-in tokens are emptied in Share / Plain JSON / Copy cURL; only “🔐 Backup for me” keeps them). Copy cURL never contains values. Reports, summaries and bug drafts follow the same rule (🔒 → *** / <code>{{names}}</code>, typed-in tokens emptied) and are plain files: no script, no outside links. Saved runs keep only the cleaned cURL, never the raw headers. No extra password prompts inside the tool — keep it practical, not over-secured.</td></tr>
+      <tr><td>Security</td><td>Login on every open; data encrypted at rest; secrets leave the tool only as <code>{{names}}</code> (🔒 variables and typed-in tokens are emptied in Share / Plain JSON / Copy cURL; only “🔐 Backup for me” keeps them). Copy cURL never contains values. Reports, summaries and bug drafts follow the same rule (🔒 → *** / <code>{{names}}</code>, typed-in tokens emptied) and are plain files: no script, no outside links. Saved runs keep only the cleaned cURL, never the raw headers. The 🧩 helper answers only the tool page itself (a file named <code>api-flow-builder….html</code>, top frame) — never another page, even one that copies the tool's marker. No extra password prompts inside the tool — keep it practical, not over-secured.</td></tr>
       <tr><td>Admin recovery</td><td>The administrator (“manufacturer”) can only help: public key in the tool, private key in the administrator's own file + master password; owner email required and sealed; a request must come from that email (the administrator re-types the sender, mismatch = refused); codes / new files go only to that email; the administrator never sees the data; users are told (this guide, create-password and export dialogs).</td></tr>
       <tr><td>Flow canvas</td><td>Only when a flow is open; APIs keep the 4 panes. Lines = run order (always one direction, no loops); data between APIs still goes through variables. Panes 2–4 are reused as side tabs — one copy of each feature, never two.</td></tr>
       <tr><td>Actions</td><td>Whatever can be done to a selected item is offered in two places with the same list: the bar (quick click) and the right-click menu. Removing / editing must never depend on a hidden key alone (Delete key is a shortcut, not the only way).</td></tr>
@@ -817,7 +818,7 @@ const SAMPLE = () => ({
    "gen": "uuid"
   },
   {
-   "id": "u4-author",
+   "id": "u4-customerName",
    "name": "customerName",
    "scope": "local",
    "owner": "u4",
@@ -1020,6 +1021,7 @@ function normalize(s) {   // also migrates older files (env as "k=v" text, singl
     delete a.extract; } a.rules ||= []; });
   [...s.apis, ...s.flows].forEach(o => delete o.data.vars);
   if (!Array.isArray(s.suites)) s.suites = [];   // v15.6: suites (ordered flows / APIs run with one click)
+  { const ids = new Set(); s.vars.forEach(v => { if (ids.has(v.id)) v.id = uid(); ids.add(v.id); }); }   // v16.4: two variables must never share an id (the old demo had one pair)
   return s;
 }
 let S = null;               // workspace — only in memory while unlocked; stored encrypted in IndexedDB (see vault)
@@ -1059,7 +1061,7 @@ function undoGo(back) {
   const d = JSON.parse(UNDO.last), rows = Object.fromEntries(S.files.map(f => [f.id, f.rows])), views = Object.fromEntries(S.flows.map(f => [f.id, f.canvas?.view]));
   d.files.forEach(f => f.rows = rows[f.id] || []);   // ponytail: an attachment deleted then undone comes back empty — upload it again
   d.flows.forEach(f => { if (f.canvas) f.canvas.view = views[f.id] || { x: 40, y: 60, z: 1 }; });
-  const keep = S.vars.filter(v => v.src === 'resp'); d.vars = [...d.vars.filter(v => v.src !== 'resp'), ...keep];   // values saved from responses (and tokens) are results, not edits — undo leaves them as they are
+  const keep = S.vars.filter(v => v.src === 'resp'), keepIds = new Set(keep.map(v => v.id)); d.vars = [...d.vars.filter(v => !keepIds.has(v.id)), ...keep];   // values saved from responses (and tokens) are results, not edits — undo leaves them as they are
   UNDO.quiet = true; S = d; S.flows.forEach(syncSteps);
   const exists = sel.type === 'api' ? apiById(sel.id) : sel.type === 'flow' ? S.flows.find(f => f.id === sel.id) : sel.type === 'suite' ? S.suites.find(u => u.id === sel.id) : sel.type === 'col' ? colById(sel.id) : true;
   if (!exists) sel = { type: 'none' }; FV.sel = null; save(); renderAll(); UNDO.quiet = false; toast(back ? '↶ Undone' : '↷ Redone');
@@ -2754,7 +2756,7 @@ async function sendOnce(a, expect, vars, token) {
   if (bt === 'multipart') Object.keys(headers).filter(h => h.toLowerCase() === 'content-type').forEach(h => delete headers[h]);   // the browser writes it, with the boundary
   if (token && !Object.keys(headers).some(h => h.toLowerCase() === 'authorization')) headers.Authorization = 'Bearer ' + token;
   const x = { apiId: a.id, method: a.method, url, expect, notes: [...(vars._rand || [])], ok: false, sent: { headers, body: body instanceof FormData ? formPairs(a.body).map(([k, v]) => `${sub(k, vars)}=${sub(v, vars)}`).join('\n') : body } };
-  const missing = [...new Set([...(url + JSON.stringify(headers) + (body instanceof FormData ? '' : body || '')).matchAll(/\{\{\s*([\w$.-]+)\s*\}\}/g)].map(m => m[1]))];
+  const missing = [...new Set([...(url + JSON.stringify(headers) + (body === undefined ? '' : sub(a.body || '', vars) + (a.mfiles || []).map(m => sub(m.key || '', vars)).join(' '))).matchAll(/\{\{\s*([\w$.-]+)\s*\}\}/g)].map(m => m[1]))];
   if (missing.length) { x.err = `No value for ${missing.map(k => `{{${k}}}`).join(', ')} — define ${missing.length > 1 ? 'them' : 'it'} in pane 3 (Environment) or check its source.`; return x; }
   if (!/^https?:\/\//i.test(url)) { x.err = `URL must start with http:// or https:// — got "${short(url, 80) || '(empty)'}". Check {{baseUrl}} (pane 3).`; return x; }
   try {
@@ -2783,7 +2785,8 @@ const CHECK_OPS = [['exists', 'exists'], ['notexists', 'does not exist'], ['eq',
 const NOVAL = ['exists', 'notexists', 'empty', 'notempty'];
 const typeOf = v => v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v;
 function checkOne(op, v, want) {   // one value against one rule → true / false
-  const s = v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v), n = Number(v), w = Number(want), len = Array.isArray(v) ? v.length : typeof v === 'string' ? v.length : v && typeof v === 'object' ? Object.keys(v).length : NaN;
+  const s = v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v), n = v == null || v === '' || typeof v === 'boolean' || typeof v === 'object' ? NaN : Number(v), w = Number(want),   // null / "" / [] / false are NOT 0
+    len = Array.isArray(v) ? v.length : typeof v === 'string' ? v.length : v && typeof v === 'object' ? Object.keys(v).length : NaN;
   switch (op) {
     case 'exists': return v !== undefined; case 'notexists': return v === undefined;
     case 'eq': return s === String(want) || (!isNaN(n) && !isNaN(w) && want !== '' && n === w); case 'ne': return !checkOne('eq', v, want);
@@ -3000,7 +3003,7 @@ async function start(o, part) {
   if (o.steps && !part) part = rangePart(o); if (part === o) part = null;
   const run = part || o;
   if (running || !await askRun(run)) return;
-  const p = await prepare(run); if (!p) return;
+  const p = await prepare(run); if (!p || running) return;   // another run started while this one was preparing
   running = { id: o.id, total: p.its.length, done: 0, stop: false };
   paint(true);   // show ■ Stop right away (slow APIs)
   try { await (o.steps ? runFlow(run, p) : sendApi(o, p)); } finally { running = null; save(); undoBase(); await histAdd(o, R[o.id]); paint(true); renderP3(); renderP4(); }
@@ -3213,9 +3216,10 @@ document.addEventListener('click', async e => {
       const name = prompt('Rename:', n.name); if (!name) return; n.name = name; break; }
     case 'delNode': {
       const { api, col, folder } = ctx(), apis = sel.type === 'api' ? [api] : S.apis.filter(a => sel.type === 'folder' ? a.folderId === folder.id : a.colId === col.id);
-      const ids = new Set(apis.map(a => a.id)), used = S.flows.filter(f => f.steps.some(s => ids.has(s.apiId))).map(f => f.name);
+      const ids = new Set(apis.map(a => a.id)), used = S.flows.filter(f => f.steps.some(s => ids.has(s.apiId))).map(f => f.name), inSu = S.suites.filter(u => u.items.some(it => it.kind === 'api' && ids.has(it.ref))).map(u => u.name);
       const what = sel.type === 'api' ? `API "${api.name}"` : sel.type === 'folder' ? `folder "${folder.name}" and its ${apis.length} API(s)` : `collection "${col.name}" and its ${apis.length} API(s)`;
-      if (!confirm(`Delete ${what}?${used.length ? `\nUsed in flow(s): ${used.join(', ')} — those steps are removed too.` : ''}`)) return;
+      if (!confirm(`Delete ${what}?${used.length ? `\nUsed in flow(s): ${used.join(', ')} — those steps are removed too.` : ''}${inSu.length ? `\nUsed in suite(s): ${inSu.join(', ')} — removed from them too.` : ''}`)) return;
+      S.suites.forEach(u => u.items = u.items.filter(it => !(it.kind === 'api' && ids.has(it.ref))));
       S.apis = S.apis.filter(a => !ids.has(a.id)); S.flows.forEach(f => { if (f.canvas) f.canvas.nodes = f.canvas.nodes.filter(n => !ids.has(n.apiId)); f.steps = f.steps.filter(s => !ids.has(s.apiId)); if (f.canvas) syncSteps(f); });
       S.vars = S.vars.filter(v => !(v.scope === 'local' && ids.has(v.owner)) && !(sel.type === 'col' && v.scope === 'collection' && v.owner === col.id));
       if (sel.type === 'folder') col.folders = col.folders.filter(f => f !== folder);
@@ -3248,7 +3252,7 @@ document.addEventListener('click', async e => {
     case 'selSuite': return go('suite', d.id);
     case 'addFlow': { const f = { id: uid(), name:'New flow', steps:[], data:noData() }; S.flows.push(f); return go('flow', f.id); }
     case 'dupFlow': { const f = { ...structuredClone(o), id: uid(), name: o.name + ' (copy)' }; S.flows.push(f); copyLocals(o.id, f.id); return go('flow', f.id); }
-    case 'delFlow': if (confirm(`Delete flow "${o.name}"?`)) { S.flows = S.flows.filter(x => x !== o); S.vars = S.vars.filter(v => !(v.scope === 'local' && v.owner === o.id)); go('none'); } return;
+    case 'delFlow': if (confirm(`Delete flow "${o.name}"?${(n => n.length ? `\nUsed in suite(s): ${n.join(', ')} — removed from them too.` : '')(S.suites.filter(u => u.items.some(it => it.kind === 'flow' && it.ref === o.id)).map(u => u.name))}`)) { S.suites.forEach(u => u.items = u.items.filter(it => !(it.kind === 'flow' && it.ref === o.id))); S.flows = S.flows.filter(x => x !== o); S.vars = S.vars.filter(v => !(v.scope === 'local' && v.owner === o.id)); go('none'); } return;
     case 'run': return start(o);
     case 'stop': if (running) running.stop = true; return;
     case 'curl': { const t = curlText(o), n = (o.steps ? o.steps.map(s => apiById(s.apiId)).filter(Boolean) : [o]).reduce((k, a) => k + scrubText(a)[1], 0);
@@ -3324,7 +3328,7 @@ document.addEventListener('click', async e => {
     case 'envRen': { const name = prompt('Rename environment:', activeEnv().name); if (!name) return; activeEnv().name = name; break; }
     case 'envRm': if (S.envs.length < 2 || !confirm(`Delete environment "${activeEnv().name}" and all its values?`)) return;
       S.vars = S.vars.filter(v => !(v.scope === 'env' && v.owner === S.envId)); S.envs = S.envs.filter(e => e.id !== S.envId); S.envId = S.envs[0].id; break;
-    case 'fetchVar': try { b.disabled = true; const v = varById(d.vid), a = apiById(v.apiId);
+    case 'fetchVar': try { const v = varById(d.vid), a = apiById(v.apiId); if (!prodConfirm(activeEnv(), `⟳ Fetch (${a.method} ${a.name})`)) break; b.disabled = true;
                       const x = await runStep(a, a.expect, singles(a)); if (x.json === undefined) throw Error(`${a.name}: ${x.err || 'no JSON (status ' + x.status + ')'}`);
                       v.keys = keyCandidates(x.json); v.cache = v.key ? collect(x.json, v.key).map(str) : undefined; }
                     catch (err) { alert(err.message); } break;
@@ -3335,7 +3339,7 @@ document.addEventListener('click', async e => {
       const scope = 'collection', owner = o.colId; while (nameTaken(name, scope, owner) && varsAt(scope, owner).find(v => v.name === name)?.v !== x.value) name += '2';
       if (!nameTaken(name, scope, owner)) S.vars.push({ id: uid(), name, scope, owner, src: 'one', v: x.value, lock: true });
       const hl = o.headers.split('\n'); hl[x.i] = `${x.key}: ${x.scheme ? x.scheme + ' ' : ''}{{${name}}}`; o.headers = hl.join('\n'); toast(`🔒 Moved to Collection variable {{${name}}}`); break; }
-    case 'authTest': { const col = ctx().col; b.disabled = true;
+    case 'authTest': { const col = ctx().col; if (!prodConfirm(activeEnv(), '🎫 Test (getting a token)')) return; b.disabled = true;
       try { delete TOKEN_P[col.id]; const v = await fetchToken(col, col.auth); toast(`🎫 Token received → {{${v.name}}} 🔒, valid ${Math.round((v.exp - Date.now()) / 1000)} s`); }
       catch (e) { alert('🎫 Auth failed: ' + e.message); } renderP1(); renderP4(); return; }
     case 'lockNow': return logOut();
@@ -3468,7 +3472,7 @@ function importPostman(d) {   // folders (nested → “A / B”), requests, bod
     const r = it.request || {}, rq = typeof r === 'string' ? { url: r, method: 'GET' } : r, u = typeof rq.url === 'string' ? rq.url : rq.url?.raw || '';
     const hs = kv(rq.header).map(h => `${h.key}: ${h.value}`), tok = rq.auth ? bearerOf(rq.auth) : inherited;
     if (tok != null && !hs.some(h => /^authorization\s*:/i.test(h))) hs.push(`Authorization: Bearer ${tok}`);
-    const b = rq.body || {}, a = { id: uid(), colId: col.id, name: it.name || nameFor(rq.method || 'GET', u), method: METHODS.includes((rq.method || 'GET').toUpperCase()) ? rq.method.toUpperCase() : 'GET', url: u, headers: hs.join('\n'), body: '', expect: '', rules: [], checks: [], data: noData(), notes: '<p>Imported from Postman</p>' };
+    const b = rq.body || {}, a = { id: uid(), colId: col.id, name: it.name || nameFor(rq.method || 'GET', u), method: METHODS.includes(String(rq.method || 'GET').toUpperCase()) ? String(rq.method || 'GET').toUpperCase() : 'GET', url: u, headers: hs.join('\n'), body: '', expect: '', rules: [], checks: [], data: noData(), notes: '<p>Imported from Postman</p>' };
     if (folderId) a.folderId = folderId;
     if (b.mode === 'raw') { a.body = b.raw || ''; a.bodyType = b.options?.raw?.language === 'json' || /^\s*[[{]/.test(a.body) ? 'json' : 'text'; }
     else if (b.mode === 'urlencoded') { a.body = kv(b.urlencoded).map(x => `${x.key}=${x.value ?? ''}`).join('\n'); a.bodyType = 'form'; }
